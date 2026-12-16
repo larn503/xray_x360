@@ -27,8 +27,9 @@ All my tests were performed on an Xbox 360 E Corona with ABadAvatar and Aurora. 
 5. You can still use both the gamedata archive and folder, which allow you to mod your game. New engine features have separate configuration files, allowing you to adjust settings such as the XCell draw distance.
 
 ## Installation for Xbox 360 with homebrew access (JTAG, RGH or ABadAvatar)
+### [Video guide here](https://www.youtube.com/watch?v=SmK9mT2SnWs)
 1. Get an original copy of the game, version **1.0006**. The GOG edition has been tested. The CD and Steam editions should work, but have not been tested. Do not use the Enhanced Edition.
-2. Download the latest release or build it yourself
+2. [Download the latest release](https://github.com/larn503/xray_x360/releases) or build it yourself. If you don't see your language in the release, just use any you want, the difference only in credits (or you can build gamedata yourself and prepare_game.py will patch credits).
 3. Extract the files from the archive to your USB drive (you can also move them to an HDD later). **The GOD package is not supported and should not work.**
 4. Get all gamedata archives from the original game and place them on your USB drive (gamedata.db0 ... gamedata.dbd)
 The game folder should look like this:
