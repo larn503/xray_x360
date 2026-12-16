@@ -47,6 +47,8 @@ SoC/
 ```
 5. Insert the USB drive into your Xbox and launch the default.xex file through Aurora. You can skip the intro by pressing the Start button
 
+### **Keep atleast 3 GB free on your drive for levels cache!!!**
+
 **[Check here for the default control scheme](Control%20Scheme.md)**
 
 
