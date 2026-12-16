@@ -1,0 +1,102 @@
+{
+  "scripts/_g.script": {
+    "base": "fc193a9ceb440a63a8ed5391071bd3356347b0f803eba66ffa8d9200f7613fff",
+    "changes": [
+      [
+        130,
+        130,
+        "local cordon_story_info\r\n\r\n"
+      ],
+      [
+        131,
+        131,
+        "    if not cordon_story_info then\r\n        cordon_story_info = rawget(_G, \"xr_cordon_story_info\")\r\n    end\r\n    if cordon_story_info then\r\n        local found = cordon_story_info(info_id)\r\n        if found ~= nil then\r\n            return found\r\n        end\r\n    end\r\n"
+      ]
+    ]
+  },
+  "scripts/se_respawn.script": {
+    "base": "356c88849b1be7b39e1d8419aa97e8f27ede9baaa637f4421e12963f9c309296",
+    "changes": [
+      [
+        383,
+        383,
+        "local stock_create_for_minimum = se_respawn.create\r\nlocal pending_minimum = setmetatable({}, { __mode = \"k\" })\r\n\r\nlocal function pause_between_attempts(self)\r\n    return self.item_spawn == false and self.parent == nil and self.create == stock_create_for_minimum\r\n        and xr_cordon_respawn_yield and xr_cordon_respawn_yield(self.id)\r\nend\r\n\r\nlocal function fill_minimum(self)\r\n    pending_minimum[self] = nil\r\n    while table.getn(self.spawned_obj) < self.min_count do\r\n        if self:create(100) == false then\r\n            return\r\n        end\r\n        if table.getn(self.spawned_obj) < self.min_count and pause_between_attempts(self) then\r\n            pending_minimum[self] = true\r\n            return\r\n        end\r\n    end\r\nend\r\n\r\nlocal function try_regular(self, first, limit)\r\n    pending_minimum[self] = nil\r\n    for i = first, limit do\r\n        if self.max_count ~= -1 and table.getn(self.spawned_obj) >= self.max_count then\r\n            return\r\n        end\r\n        if self:create(xr_logic.pick_section_from_condlist(db.actor_proxy, self, self.conditions)) == false then\r\n            return\r\n        end\r\n        if i + 1 <= tonumber(limit) and pause_between_attempts(self) then\r\n            pending_minimum[self] = { next_attempt = i + 1, limit = limit }\r\n            return\r\n        end\r\n    end\r\nend\r\n\r\n"
+      ],
+      [
+        411,
+        416,
+        "\t\tfill_minimum(self)\r\n"
+      ],
+      [
+        420,
+        429,
+        "\ttry_regular(self, 1, self.max_spawn)\r\n"
+      ],
+      [
+        465,
+        465,
+        "    local pending = pending_minimum[self]\r\n    if xr_cordon_respawn_resuming and xr_cordon_respawn_resuming(self.id) then\r\n        assert(pending, \"Offline respawner resumed without its Lua continuation\")\r\n        if pending == true then\r\n            fill_minimum(self)\r\n        else\r\n            try_regular(self, pending.next_attempt, pending.limit)\r\n        end\r\n        return\r\n    end\r\n    pending_minimum[self] = nil\r\n"
+      ],
+      [
+        471,
+        471,
+        "    pending_minimum[self] = nil\r\n"
+      ],
+      [
+        604,
+        605,
+        "end\r\n\r\nif xr_cordon_respawn_overlay_loaded then\r\n    xr_cordon_respawn_overlay_loaded()\r\nend\r\n"
+      ]
+    ]
+  },
+  "scripts/smart_terrain.script": {
+    "base": "0404f9f7100da35c5f8ea4abecd15ce9cfd6a952bb3c6b435f30c36c9033742b",
+    "changes": [
+      [
+        424,
+        424,
+        "-- The loaded game graph keeps the same level name for a vertex.\r\nlocal level_name_cache = {}\r\n\r\nlocal function level_name_for_vertex(vertex)\r\n    local name = level_name_cache[vertex]\r\n    if name == nil then\r\n        name = alife():level_name(game_graph():vertex(vertex):level_id())\r\n        level_name_cache[vertex] = name\r\n    end\r\n    return name\r\nend\r\n\r\n"
+      ],
+      [
+        441,
+        442,
+        "        local npc_level_group = level_name_for_vertex(obj.m_game_vertex_id)\r\n"
+      ],
+      [
+        548,
+        550,
+        "\t-- These methods return immediately for zones already registered and initialized.\r\n\tif self.registred ~= true then self:register_if_needed() end\r\n\tif not self.initialized then self:initialize_if_needed() end\r\n"
+      ],
+      [
+        552,
+        553,
+        "\t\tlocal b = agreed\r\n\t\tif obj.smart_terrain_conditions then\r\n\t\t\tb = self:obj_accepts_smart_terrain( obj )\r\n\t\tend\r\n"
+      ],
+      [
+        913,
+        914,
+        "\treturn level_name_for_vertex(self.m_game_vertex_id)\r\n"
+      ]
+    ]
+  },
+  "scripts/task_manager.script": {
+    "base": "745e18a0752d4938630f94aa713ecd662025fffa3281cb4000b06d03238af14d",
+    "changes": [
+      [
+        214,
+        215,
+        "\t\tlocal has_target = selected_target ~= -1 and selected_target ~= 4294967295\r\n\t\tif has_target then\r\n"
+      ],
+      [
+        216,
+        216,
+        "\t\telse\r\n\t\t\tself.task_info[id].selected_target = nil\r\n"
+      ],
+      [
+        219,
+        220,
+        "\t\tif has_target and self.task_info[id].type == \"defend_lager\" then                                                           \r\n"
+      ]
+    ]
+  }
+}

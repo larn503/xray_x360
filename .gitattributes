@@ -1,0 +1,5 @@
+# Preserve legacy encodings, CRLF and reference hashes, including Python patch templates.
+* -text
+*.md text eol=lf
+*.json text eol=lf
+*.py text eol=lf

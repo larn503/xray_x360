@@ -1,0 +1,310 @@
+class "options_dialog" (CUIScriptWnd)
+
+local option_groups = {"mm_opt_video", "mm_opt_sound", "mm_opt_gameplay", "mm_opt_controls"}
+local option_tabs = {"tab_video", "tab_sound", "tab_gameplay", "tab_controls"}
+local default_options = {
+    {"rs_c_gamma 1", "rs_c_contrast 1", "rs_c_brightness 1", "fov 67.5", "r1_fxaa off", "xr_performance off", "xr_frame_limit ui_xbox_fps_60"},
+    {"snd_volume_eff 1", "snd_volume_music 0.7"},
+    {"g_game_difficulty gd_stalker", "hud_info on", "hud_crosshair on",
+     "cl_dynamiccrosshair on", "hud_weapon on", "hud_crosshair_dist off"},
+    {"pad_look_x 1", "pad_look_y 1", "mouse_invert off",
+     "pad_look_acceleration off", "pad_aim_assist 1"}
+}
+
+local actions = {"jump", "sprint", "crouch", "use", "reload", "holster", "fire",
+    "aim", "previous", "next", "ammo", "firemode", "launcher", "grenade", "torch",
+    "nightvision", "inventory", "pda", "menu", "quicksave", "quickload", "lean_left",
+    "lean_right", "medkit", "bandage", "drop", "screenshot", "map", "contacts",
+    "zoom_in", "zoom_out"}
+local buttons = {"A", "B", "X", "Y", "LB", "RB", "LT", "RT", "Back", "Start", "LS", "RS"}
+local directions = {"left", "right", "up", "down"}
+local page_size = 7
+local page_count = math.ceil(#actions / page_size)
+
+local function binding_command(command)
+    get_console():execute("pad_binding_edit " .. command)
+end
+
+local function binding_label(code)
+    if code == 255 then return game.translate_string("ui_xbox_unbound") end
+    local index = code % 32 + 1
+    local button = buttons[index] or game.translate_string("ui_xbox_pad_" .. directions[index - #buttons])
+    if code >= 32 then
+        return button .. " (" .. game.translate_string("ui_xbox_bind_hold") .. ")"
+    end
+    return button
+end
+
+-- Keep widget ownership with the same window that renders the tab.
+local function create_tab(xml, parent, frame, prefix, widgets)
+    local tab = CUIWindow()
+    tab:Init(55, 74, 470, 330)
+    tab:SetAutoDelete(true)
+    parent:AttachChild(tab)
+    xml:InitFrame(frame, tab)
+    for _, widget in ipairs(widgets) do
+        xml[widget[1]](xml, prefix .. ":" .. widget[2], tab)
+    end
+    return tab
+end
+
+function options_dialog:__init() super()
+    self:Init(0, 0, 1024, 768)
+    self:Enable(true)
+    self:SetFont(GetFontMedium())
+    local xml = CScriptXmlInit()
+    xml:ParseFile("ui_mm_opt.xml")
+    xml:InitStatic("back_video", self)
+    xml:InitStatic("background", self)
+    xml:InitStatic("rug_video", self)
+    self.dialog = xml:InitStatic("main_dialog:dialog", self)
+    xml:InitStatic("main_dialog:cap_options", self.dialog)
+
+    self.panels = {
+        create_tab(xml, self.dialog, "frame", "tab_video", {
+            {"InitStatic", "cap_gamma"}, {"InitTrackBar", "track_gamma"},
+            {"InitStatic", "cap_contrast"}, {"InitTrackBar", "track_contrast"},
+            {"InitStatic", "cap_brightness"}, {"InitTrackBar", "track_brightness"},
+            {"InitStatic", "cap_fov"}, {"InitTrackBar", "track_fov"}, {"InitCheck", "check_fxaa"},
+            {"InitCheck", "check_performance"}, {"InitStatic", "cap_frame_limit"},
+            {"InitComboBox", "list_frame_limit"}
+        }),
+        create_tab(xml, self.dialog, "frame", "tab_sound", {
+            {"InitStatic", "cap_mastervolume"}, {"InitTrackBar", "track_mastervolume"},
+            {"InitStatic", "cap_musicvolume"}, {"InitTrackBar", "track_musicvolume"}
+        }),
+        create_tab(xml, self.dialog, "frame_gameplay", "tab_gameplay", {
+            {"InitStatic", "cap_difficulty"}, {"InitComboBox", "list_difficulty"},
+            {"InitCheck", "check_tips"}, {"InitCheck", "check_crosshair"},
+            {"InitCheck", "check_dyn_crosshair"}, {"InitCheck", "check_show_weapon"},
+            {"InitCheck", "check_dist"}
+        }),
+        create_tab(xml, self.dialog, "frame", "tab_controls", {
+            {"InitStatic", "cap_look_x"}, {"InitTrackBar", "track_look_x"},
+            {"InitStatic", "cap_look_y"}, {"InitTrackBar", "track_look_y"},
+            {"InitCheck", "check_invert_y"}, {"InitCheck", "check_look_acceleration"},
+            {"InitStatic", "cap_aim_assist"}, {"InitComboBox", "list_aim_assist"}
+        })
+    }
+
+    for index, name in ipairs(option_tabs) do
+        local id = "default_" .. name
+        self:Register(xml:Init3tButton(name .. ":" .. id, self.panels[index]), id)
+        self:AddCallback(id, ui_events.BUTTON_CLICKED, self.RestoreTabDefaults, self)
+    end
+    self:InitBindings(xml)
+    self:Register(xml:Init3tButton("main_dialog:btn_accept", self.dialog), "btn_accept")
+    self:Register(xml:Init3tButton("main_dialog:btn_cancel", self.dialog), "btn_cancel")
+    self.tab = xml:InitTab("main_dialog:tab", self.dialog)
+    self:Register(self.tab, "tab")
+    self:AddCallback("btn_accept", ui_events.BUTTON_CLICKED, self.OnBtnAccept, self)
+    self:AddCallback("btn_cancel", ui_events.BUTTON_CLICKED, self.OnBtnCancel, self)
+    self:AddCallback("tab", ui_events.TAB_CHANGED, self.OnTabChange, self)
+    self:OnTabChange()
+end
+
+function options_dialog:InitBindings(xml)
+    self.bindings = create_tab(xml, self.dialog, "frame", "tab_bindings", {})
+    self.bind_page = 1
+    self.clear_binding = false
+    self.bind_rows = {}
+    self.bind_labels = {}
+    self.bind_page_label = xml:InitStatic("tab_bindings:cap_binding_page", self.bindings)
+    self.bind_hint = xml:InitStatic("tab_bindings:cap_bind_hint", self.bindings)
+    xml:InitStatic("tab_bindings:cap_bindings", self.bindings)
+    for row = 1, page_size do
+        local name = "bind_row_" .. row
+        local button = xml:InitButton("tab_bindings:" .. name, self.bindings)
+        button:EnableTextHighlighting(true)
+        button:SetHighlightColor(4294959794)
+        local label = xml:InitStatic("tab_bindings:bind_action_" .. row, self.bindings)
+        label:Enable(false)
+        self.bind_rows[row] = button
+        self.bind_labels[row] = label
+        self:Register(button, name)
+        self:AddCallback(name, ui_events.BUTTON_CLICKED, function(dialog)
+            dialog:CaptureBinding(row)
+        end, self)
+    end
+    local clear = xml:Init3tButton("tab_bindings:bind_clear", self.bindings)
+    self.clear_button = clear
+    self:Register(clear, "bind_clear")
+    self:AddCallback("bind_clear", ui_events.BUTTON_CLICKED, function(dialog)
+        dialog.clear_binding = not dialog.clear_binding
+        dialog:RefreshBindings()
+    end, self)
+    local open = xml:InitButton("tab_controls:btn_rebind_open", self.panels[4])
+    open:EnableTextHighlighting(true)
+    open:SetHighlightColor(4294959794)
+    self:Register(open, "btn_rebind_open")
+    self:AddCallback("btn_rebind_open", ui_events.BUTTON_CLICKED, self.ShowBindings, self)
+    for _, button in ipairs({
+        {"bind_prev", self.PreviousBindings}, {"bind_next", self.NextBindings},
+        {"bind_default", self.DefaultBindings}, {"bind_return", self.HideBindings}
+    }) do
+        local widget = xml:Init3tButton("tab_bindings:" .. button[1], self.bindings)
+        self:Register(widget, button[1])
+        self:AddCallback(button[1], ui_events.BUTTON_CLICKED, button[2], self)
+        if button[1] == "bind_prev" then self.bind_prev = widget end
+        if button[1] == "bind_next" then self.bind_next = widget end
+    end
+end
+
+function options_dialog:RefreshBindings()
+    local state = get_console():get_string("pad_binding_edit")
+    local code = {}
+    for value in string.gmatch(state, "%d+") do
+        table.insert(code, tonumber(value))
+    end
+    for row, button in ipairs(self.bind_rows) do
+        local index = (self.bind_page - 1) * page_size + row
+        local name = actions[index]
+        button:Show(name ~= nil)
+        self.bind_labels[row]:Show(name ~= nil)
+        self.bind_labels[row]:Enable(false)
+        if name then
+            self.bind_labels[row]:SetTextST("ui_xbox_action_" .. name)
+            button:SetText(binding_label(code[index]))
+        end
+    end
+    self.bind_prev:Enable(self.bind_page > 1)
+    self.bind_next:Enable(self.bind_page < page_count)
+    self.bind_page_label:SetText(self.bind_page .. " / " .. page_count)
+    local status = string.match(state, "^%a+")
+    self.clear_button:Show(status ~= "capture")
+    local messages = {capture = "bind_capture", cancelled = "bind_cancelled", swapped = "bind_swapped"}
+    messages.reserved = "bind_menu_reserved"
+    self.bind_hint:SetTextST("ui_xbox_" .. (self.clear_binding and "bind_pick_clear" or
+        messages[status] or "bind_hint"))
+    return status
+end
+
+function options_dialog:ShowBindings()
+    self.clear_binding = false
+    self.panels[4]:Show(false)
+    self.bindings:Show(true)
+    self:RefreshBindings()
+end
+
+function options_dialog:HideBindings()
+    binding_command("stop")
+    self.capture_row = nil
+    self.bindings:Show(false)
+    self.panels[4]:Show(true)
+end
+
+function options_dialog:PreviousBindings()
+    self.bind_page = math.max(1, self.bind_page - 1)
+    binding_command("stop")
+    self:RefreshBindings()
+end
+
+function options_dialog:NextBindings()
+    self.bind_page = math.min(page_count, self.bind_page + 1)
+    binding_command("stop")
+    self:RefreshBindings()
+end
+
+function options_dialog:RestoreTabDefaults()
+    local selected = self.tab:GetActiveIndex() + 1
+    local console = get_console()
+    for _, command in ipairs(default_options[selected]) do
+        console:execute(command)
+    end
+    COptionsManager():SetCurrentValues(option_groups[selected])
+end
+
+function options_dialog:DefaultBindings()
+    binding_command("defaults")
+    self:RefreshBindings()
+end
+
+function options_dialog:CaptureBinding(row)
+    if self.capture_row then return end
+    local index = (self.bind_page - 1) * page_size + row
+    if not actions[index] then return end
+    if self.clear_binding then
+        self.clear_binding = false
+        binding_command("clear " .. (index - 1))
+        self:RefreshBindings()
+        return
+    end
+    binding_command("capture " .. (index - 1))
+    self.capture_row = row
+    self:RefreshBindings()
+    self.bind_rows[row]:SetText("...")
+end
+
+function options_dialog:Update()
+    CUIScriptWnd.Update(self)
+    if not self.capture_row then return end
+    local state = get_console():get_string("pad_binding_edit")
+    if string.match(state, "^%a+") ~= "capture" then
+        self.capture_row = nil
+        self:RefreshBindings()
+    end
+end
+
+function options_dialog:UpdateControls()
+    self.clear_binding = false
+    get_console():hide()
+    binding_command("begin")
+    self:OnTabChange()
+    local options = COptionsManager()
+    for _, group in ipairs(option_groups) do
+        options:SetCurrentValues(group)
+        options:SaveBackupValues(group)
+    end
+end
+
+function options_dialog:OnTabChange()
+    self.bindings:Show(false)
+    self.capture_row = nil
+    binding_command("stop")
+    local selected = self.tab:GetActiveIndex() + 1
+    for index, panel in ipairs(self.panels) do
+        panel:Show(index == selected)
+    end
+end
+
+function options_dialog:ReturnToMenu()
+    self:GetHolder():start_stop_menu(self.owner, true)
+    self:GetHolder():start_stop_menu(self, true)
+    self.owner:Show(true)
+end
+
+function options_dialog:OnBtnAccept()
+    local options = COptionsManager()
+    for _, group in ipairs(option_groups) do
+        options:SaveValues(group)
+    end
+    options:OptionsPostAccept()
+    binding_command("apply")
+    get_console():execute("xbox_save_options")
+    self:ReturnToMenu()
+end
+
+function options_dialog:OnBtnCancel()
+    binding_command("discard")
+    local options = COptionsManager()
+    for _, group in ipairs(option_groups) do
+        options:UndoGroup(group)
+    end
+    options:OptionsPostAccept()
+    self:ReturnToMenu()
+end
+
+function options_dialog:OnKeyboard(dik, action)
+    if CUIScriptWnd.OnKeyboard(self, dik, action) then
+        return true
+    end
+    if dik == DIK_keys.DIK_ESCAPE and action == ui_events.WINDOW_KEY_PRESSED then
+        if self.bindings:IsShown() then
+            self:HideBindings()
+        else
+            self:OnBtnCancel()
+        end
+        return true
+    end
+    return false
+end

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<XboxLiveSubmissionProject xmlns="http://www.xboxlive.com/xlast" Version="2.0.5303.0">
+  <GameConfigProject name="XRayXenon" titleName="S.T.A.L.K.E.R.: Shadow of Chernobyl" titleId="0xFFFF5371"
+                     titleType="1" multiplayer="false" projectVersion="1.00.0001.0" schemaVersion="1.00.0000.0">
+    <ProductInformation offlinePlayersMax="1" systemLinkPlayersMax="0" livePlayersMax="0"
+                        developerStringId="1" shortDescriptionStringId="2"/>
+    <LocalizedStrings defaultLocale="en-US" nextId="6">
+      <SupportedLocale locale="en-US"/>
+      <SupportedLocale locale="ru-RU"/>
+      <LocalizedString id="32768" friendlyName="X_STRINGID_TITLENAME">
+        <Translation locale="en-US">S.T.A.L.K.E.R.: SoC</Translation>
+        <Translation locale="ru-RU">S.T.A.L.K.E.R.: SoC</Translation>
+      </LocalizedString>
+      <LocalizedString id="1" friendlyName="Developer">
+        <Translation locale="en-US">GSC Game World</Translation>
+        <Translation locale="ru-RU">GSC Game World</Translation>
+      </LocalizedString>
+      <LocalizedString id="2" friendlyName="PortCredit">
+        <Translation locale="en-US">S.T.A.L.K.E.R.: Shadow of Chernobyl. Xbox 360 port by larn503.</Translation>
+        <Translation locale="ru-RU">S.T.A.L.K.E.R.: Тень Чернобыля. Порт для Xbox 360 от larn503.</Translation>
+      </LocalizedString>
+      <LocalizedString id="3" friendlyName="Campaign">
+        <Translation locale="en-US">Single player</Translation>
+        <Translation locale="ru-RU">Одиночная игра</Translation>
+        <Presence/>
+      </LocalizedString>
+      <LocalizedString id="4" friendlyName="GameType">
+        <Translation locale="en-US">Game type</Translation>
+        <Translation locale="ru-RU">Тип игры</Translation>
+      </LocalizedString>
+      <LocalizedString id="5" friendlyName="Ranked">
+        <Translation locale="en-US">Ranked</Translation>
+        <Translation locale="ru-RU">Рейтинговая игра</Translation>
+      </LocalizedString>
+    </LocalizedStrings>
+    <Presence nextContextValue="1">
+      <PresenceMode stringId="3" contextValue="0" friendlyName="Campaign"/>
+    </Presence>
+    <Contexts>
+      <Context stringId="4" friendlyName="GAME_TYPE" id="0x0000800A" defaultValue="1">
+        <ContextValue friendlyName="RANKED" value="0" stringId="5"/>
+        <ContextValue friendlyName="STANDARD" value="1" stringId="3"/>
+      </Context>
+    </Contexts>
+  </GameConfigProject>
+</XboxLiveSubmissionProject>

@@ -1,0 +1,35 @@
+#include "pch_script.h"
+#include "ai_space.h"
+#include "script_engine.h"
+#include "ActorEffector.h"
+#ifdef _XBOX
+#include "../xcel_camera_xbox.h"
+#endif
+#include "../ObjectAnimator.h"
+
+void CAnimatorCamEffectorScriptCB::ProcessIfInvalid(Fvector &p, Fvector &d, Fvector &n, float& fFov, float& fFar, float& fAspect)
+{
+	if(m_bAbsolutePositioning)
+	{
+#ifdef _XBOX
+        xr_xcell_camera::mark_absolute(Device.dwFrame);
+#endif
+		const Fmatrix& m			= m_objectAnimator->XFORM();
+		d							= m.k;
+		n							= m.j;
+		p							= m.c;
+	}
+}
+
+BOOL CAnimatorCamEffectorScriptCB::Valid()
+{
+	BOOL res = inherited::Valid();
+	if(!res && cb_name.size() )
+	{
+		luabind::functor<LPCSTR>			fl;
+		R_ASSERT							(ai().script_engine().functor<LPCSTR>(*cb_name,fl));
+		fl									();
+		cb_name								= "";
+	}
+	return res;
+}
