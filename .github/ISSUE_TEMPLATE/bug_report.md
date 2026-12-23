@@ -16,6 +16,7 @@ If you got constant crashes, tell here how you manage to get it.
  - Device: [Xbox 360 or Xenia]
  - Version: [Xbox 360 revision or Xenia version]
  - Jailbreak: [for Xbox 360: RGH, JTAG, ABadAvatar and etc]
+ - Game version: [Steam, CD, GOG]
  - Language: [English, Russian, Ukrainian, Polish and etc]
 
 **Logs**
